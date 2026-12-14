@@ -1,0 +1,135 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Search k-NN indices with method parameters.
+version: '>= 2.16'
+prologues:
+  - method: PUT
+    path: /knn-hnsw
+    request:
+      payload:
+        settings:
+          index:
+            knn: true
+        mappings:
+          properties:
+            embedding:
+              type: knn_vector
+              dimension: 2
+              method:
+                name: hnsw
+                engine: faiss
+                space_type: l2
+    status: [200]
+  - method: POST
+    path: /_bulk
+    parameters:
+      refresh: true
+    request:
+      content_type: application/x-ndjson
+      payload:
+        - {index: {_index: knn-hnsw, _id: '1'}}
+        - {embedding: [1.0, 1.0]}
+        - {index: {_index: knn-hnsw, _id: '2'}}
+        - {embedding: [2.0, 2.0]}
+        - {index: {_index: knn-hnsw, _id: '3'}}
+        - {embedding: [3.0, 3.0]}
+        - {index: {_index: knn-hnsw, _id: '4'}}
+        - {embedding: [4.0, 4.0]}
+    status: [200]
+  - method: POST
+    path: /_plugins/_knn/models/method-parameters-ivf/_train
+    request:
+      payload:
+        training_index: knn-hnsw
+        training_field: embedding
+        dimension: 2
+        method:
+          name: ivf
+          engine: faiss
+          space_type: l2
+          parameters:
+            nlist: 2
+    status: [200]
+  - method: GET
+    path: /_plugins/_knn/models/method-parameters-ivf
+    retry:
+      count: 3
+    response:
+      status: 200
+      payload:
+        state: created
+    status: [200]
+  - method: PUT
+    path: /knn-ivf
+    request:
+      payload:
+        settings:
+          index:
+            knn: true
+        mappings:
+          properties:
+            embedding:
+              type: knn_vector
+              model_id: method-parameters-ivf
+    status: [200]
+  - method: POST
+    path: /knn-ivf/_doc/1
+    parameters:
+      refresh: true
+    request:
+      payload:
+        embedding: [1.0, 1.0]
+    status: [201]
+epilogues:
+  - path: /knn-hnsw
+    method: DELETE
+    status: [200, 404]
+  - path: /knn-ivf
+    method: DELETE
+    status: [200, 404]
+  - path: /_plugins/_knn/models/method-parameters-ivf
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Search an HNSW index with ef_search.
+    method: POST
+    path: /{index}/_search
+    parameters:
+      index: knn-hnsw
+    request:
+      payload:
+        query:
+          knn:
+            embedding:
+              vector: [1.0, 1.0]
+              k: 1
+              method_parameters:
+                ef_search: 100
+    response:
+      status: 200
+      payload:
+        hits:
+          total:
+            value: 1
+            relation: eq
+  - synopsis: Search an IVF index with nprobes.
+    method: POST
+    path: /{index}/_search
+    parameters:
+      index: knn-ivf
+    request:
+      payload:
+        query:
+          knn:
+            embedding:
+              vector: [1.0, 1.0]
+              k: 1
+              method_parameters:
+                nprobes: 2
+    response:
+      status: 200
+      payload:
+        hits:
+          total:
+            value: 1
+            relation: eq
