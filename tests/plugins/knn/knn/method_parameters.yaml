@@ -28,13 +28,13 @@ prologues:
       content_type: application/x-ndjson
       payload:
         - {index: {_index: knn-hnsw, _id: '1'}}
-        - {embedding: [1.0, 1.0]}
+        - {embedding: [1, 1]}
         - {index: {_index: knn-hnsw, _id: '2'}}
-        - {embedding: [2.0, 2.0]}
+        - {embedding: [2, 2]}
         - {index: {_index: knn-hnsw, _id: '3'}}
-        - {embedding: [3.0, 3.0]}
+        - {embedding: [3, 3]}
         - {index: {_index: knn-hnsw, _id: '4'}}
-        - {embedding: [4.0, 4.0]}
+        - {embedding: [4, 4]}
     status: [200]
   - method: POST
     path: /_plugins/_knn/models/method-parameters-ivf/_train
@@ -78,7 +78,7 @@ prologues:
       refresh: true
     request:
       payload:
-        embedding: [1.0, 1.0]
+        embedding: [1, 1]
     status: [201]
 epilogues:
   - path: /knn-hnsw
@@ -101,7 +101,7 @@ chapters:
         query:
           knn:
             embedding:
-              vector: [1.0, 1.0]
+              vector: [1, 1]
               k: 1
               method_parameters:
                 ef_search: 100
@@ -122,7 +122,7 @@ chapters:
         query:
           knn:
             embedding:
-              vector: [1.0, 1.0]
+              vector: [1, 1]
               k: 1
               method_parameters:
                 nprobes: 2
